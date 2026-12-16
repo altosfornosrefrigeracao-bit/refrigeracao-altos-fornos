@@ -1,74 +1,14 @@
 [
-  {
-    "name": "Zona 1.pdf",
-    "url": "desenhos/af3/Zona 1.pdf",
-    "size": 602757,
-    "added": 1797454160119
-  },
-  {
-    "name": "Corte Perfil AF3 .pdf",
-    "url": "desenhos/af3/Corte Perfil AF3 .pdf",
-    "size": 695143,
-    "added": 1797454159218
-  },
-  {
-    "name": "Ferro Fundido.pdf",
-    "url": "desenhos/af3/Ferro Fundido.pdf",
-    "size": 2390723,
-    "added": 1797454159505
-  },
-  {
-    "name": "Mapa Termopares.pdf",
-    "url": "desenhos/af3/Mapa Termopares.pdf",
-    "size": 906425,
-    "added": 1797454159809
-  },
-  {
-    "name": "Staves de Cobre.pdf",
-    "url": "desenhos/af3/Staves de Cobre.pdf",
-    "size": 288795,
-    "added": 1797454160052
-  },
-  {
-    "name": "Zona 2.pdf",
-    "url": "desenhos/af3/Zona 2.pdf",
-    "size": 653537,
-    "added": 1797454160332
-  },
-  {
-    "name": "Nível R3.pdf",
-    "url": "desenhos/af3/Nível R3.pdf",
-    "size": 390961,
-    "added": 1797454159945
-  },
-  {
-    "name": "Estação de Bombas.pdf",
-    "url": "desenhos/af3/Estação de Bombas.pdf",
-    "size": 728870,
-    "added": 1797454159344
-  },
-  {
-    "name": "Bleeder Ar Quente.pdf",
-    "url": "desenhos/af3/Bleeder Ar Quente.pdf",
-    "size": 3218790,
-    "added": 1797454158832
-  },
-  {
-    "name": "Zona 4.pdf",
-    "url": "desenhos/af3/Zona 4.pdf",
-    "size": 777721,
-    "added": 1797454160650
-  },
-  {
-    "name": "Zona 3.pdf",
-    "url": "desenhos/af3/Zona 3.pdf",
-    "size": 654899,
-    "added": 1797454160431
-  },
-  {
-    "name": "Armadura Fixa.pdf",
-    "url": "desenhos/af3/Armadura Fixa.pdf",
-    "size": 1744476,
-    "added": 1797454158625
-  }
+  { "name": "Armadura Fixa.pdf", "url": "Armadura Fixa.pdf" },
+  { "name": "Bleeder Ar Quente.pdf", "url": "Bleeder Ar Quente.pdf" },
+  { "name": "Corte Perfil AF3 .pdf", "url": "Corte Perfil AF3 .pdf" },
+  { "name": "Estação de Bombas.pdf", "url": "Estação de Bombas.pdf" },
+  { "name": "Ferro Fundido.pdf", "url": "Ferro Fundido.pdf" },
+  { "name": "Mapa Termopares.pdf", "url": "Mapa Termopares.pdf" },
+  { "name": "Nível R3.pdf", "url": "Nível R3.pdf" },
+  { "name": "Staves de Cobre.pdf", "url": "Staves de Cobre.pdf" },
+  { "name": "Zona 1.pdf", "url": "Zona 1.pdf" },
+  { "name": "Zona 2.pdf", "url": "Zona 2.pdf" },
+  { "name": "Zona 3.pdf", "url": "Zona 3.pdf" },
+  { "name": "Zona 4.pdf", "url": "Zona 4.pdf" }
 ]
