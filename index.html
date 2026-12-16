@@ -3,6 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f9f6e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Refrig AF">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <title>REFRIGERAÇÃO ALTOS FORNOS - USIMINAS</title>
 <style>
 :root{--bg:#12171c;--p:#1b222a;--b:#2b343e;--t:#e4e8ec;--m:#8b97a3;--f:#e5484d;--i:#3fb36b;--a:#e9a23b;--ac:#5aa9e6}
@@ -488,14 +497,22 @@ let vzLv='R2',lvAll=false;
 const vzTubes=lv=>[...D.map.values()].filter(t=>t.car===lv).sort((a,b)=>a.num-b.num||a.n.localeCompare(b.n));
 function vzAdd(){const k=$('#vzT')?.value;if(!ADM||!k||isVz(k))return;CFG.vaz=[...(CFG.vaz||[]),k];saveCfg();render()}
 function vzDel(k){if(!ADM)return;CFG.vaz=CFG.vaz.filter(x=>x!==k);saveCfg();render()}
-function vzCard(){const L=CFG.vaz||[],lv=LVL.filter(c=>vzTubes(c).length);if(!lv.includes(vzLv))vzLv=lv[0];
+function vzAll(){
+ const fromSheet=(D&&D.vaz)||[];
+ const fromCfg=(CFG.vaz||[]).filter(k=>!fromSheet.some(v=>String(v.k).toUpperCase()===String(k).toUpperCase())).map(k=>({k,d:null,local:true}));
+ return [...fromSheet, ...fromCfg];
+}
+function vzCard(){const L=vzAll(),lv=LVL.filter(c=>vzTubes(c).length);if(!lv.includes(vzLv))vzLv=lv[0]||'R2';
  const T=vzTubes(vzLv),dup=n=>T.filter(t=>t.n===n).length>1;
  return `<div class="box vz-card"><h3 style="margin:0">Vazamento Externo <span class="tg">${L.length}</span></h3>
- <div class="vz-ids">${L.map(k=>`<span class="vz-id" title="${esc(k)}">${esc(vzId(k))}${ADM?`<button onclick="vzDel('${esc(k)}')" title="Remover" aria-label="Remover ${esc(vzId(k))}">✕</button>`:''}</span>`).join('')||'<span class="em">Nenhum tubo com vazamento externo.</span>'}</div>
- ${ADM?`<div class="bar" style="align-items:center;margin-bottom:0"><label>Nível <select onchange="vzLv=this.value;render()">${lv.map(c=>`<option ${c===vzLv?'selected':''}>${c}</option>`).join('')}</select></label>
+ <p class="em" style="margin:6px 0">Fonte: aba <b>Vazamentos Externos</b> da planilha${L.some(x=>x.local)?' + marcações locais do administrador':''}.</p>
+ <div class="tw" style="max-height:220px;margin-top:6px"><table><thead><tr><th>Tubo</th><th>Data início</th>${ADM?'<th></th>':''}</tr></thead><tbody>
+ ${L.map(v=>`<tr><td><span class="vz-id" style="padding:2px 8px">${esc(vzId(v.k))}</span> <span class="em">${esc(v.k)}</span></td><td>${v.d?fd(v.d):'<span class="em">—</span>'}</td>${ADM&&v.local?`<td><button onclick="vzDel('${esc(v.k)}')" title="Remover marcação local">✕</button></td>`:ADM?'<td></td>':''}</tr>`).join('')||'<tr><td colspan="3" class="em">Nenhum vazamento externo na planilha.</td></tr>'}
+ </tbody></table></div>
+ ${ADM?`<div class="bar" style="align-items:center;margin-top:8px"><label>Nível <select onchange="vzLv=this.value;render()">${lv.map(c=>`<option ${c===vzLv?'selected':''}>${c}</option>`).join('')}</select></label>
  <label>Tubo <select id="vzT">${T.map(t=>`<option value="${t.k}">${vzLv}-${t.n}${dup(t.n)?' (stave '+t.st+')':''}</option>`).join('')}</select></label>
- <button class="go" onclick="vzAdd()">Marcar vazamento</button></div>
- <p class="em" style="margin:6px 0 0">Para todos verem a marcação, use Administrador → Exportar e envie o personalizacao.json ao repositório.</p>`:''}</div>`}
+ <button class="go" onclick="vzAdd()">Marcar local</button></div>
+ <p class="em" style="margin:6px 0 0">Preferível cadastrar na planilha (aba Vazamentos Externos). Marcação local é só neste navegador, salvo se exportar personalizacao.json.</p>`:''}</div>`}
 const chip=t=>`<button class="c" style="background:${isVz(t.k)?VZC:t.col||'#2c3540'};color:${isVz(t.k)?'#111':ink(t.col)}" title="${t.k}" onclick="det('${t.k}')">${t.n}</button>`;
 const leg=()=>`<div class="lg"><span><i style="background:${VZC}"></i>Vazamento externo</span>${D.leg.map(l=>`<span><i style="background:${l.f}"></i>${esc(l.t)}</span>`).join('')}<span class="em">Cores conforme a planilha. Staves crescem da direita para a esquerda (sentido horário); os tubos de cada stave ficam lado a lado; em R1, R2 e R3 seguem a ordem da planilha, e em S4 a numeração cresce da direita para a esquerda.</span></div>`;
 function mpPrint(cars,sts,g){const nb=Math.ceil(sts.length/16),sz=Math.ceil(sts.length/nb);let h='';
@@ -837,8 +854,19 @@ async function drawGet2(id){
  return new Promise((resolve,reject)=>{const r=db.transaction(DRAW_STORE2,'readonly').objectStore(DRAW_STORE2).get(id);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)});
 }
 function vDesenhos2(){
- return `<div class="draw-head"><div><h2 style="margin:0">Desenhos AF2</h2><p class="draw-note" style="margin-bottom:0">Biblioteca técnica de desenhos em PDF para consulta no aplicativo.</p></div>
+ const adm=`<div class="box" style="margin:10px 0;border-left:4px solid #f08c2e">
+  <b>Publicar para todos os aparelhos</b>
+  <ol style="margin:8px 0 0;padding-left:18px;color:var(--m);font-size:13px;line-height:1.45">
+   <li>Adicione os PDFs (ficam só neste aparelho até publicar).</li>
+   <li>Baixe cada PDF pelo botão de download do cartão.</li>
+   <li>Clique em <b>Gerar índice GitHub</b> e salve o <code>desenhos-af2.json</code>.</li>
+   <li>No GitHub: pasta <code>desenhos/af2/</code> + JSON na raiz do repositório.</li>
+  </ol>
+  <div class="bar" style="margin-top:8px"><button type="button" class="go" onclick="exportDrawingsManifest('af2')">Gerar índice GitHub</button></div>
+ </div>`;
+ return `<div class="draw-head"><div><h2 style="margin:0">Desenhos AF2</h2></div>
  <label class="draw-upload"><span class="ico">${ico('upload')}</span>Adicionar PDFs<input id="drawFiles2" type="file" accept="application/pdf,.pdf" multiple onchange="addDrawings2(this)"></label></div>
+ ${adm}
  <div class="draw-note" id="drawCount2">Carregando biblioteca…</div>
  <div id="drawList2" class="draw-list"></div>
  <div id="drawViewer2"><div class="draw-empty">${ico('file')}<div><b>Nenhum desenho aberto</b></div><div>Selecione um PDF da biblioteca para visualizar aqui.</div></div></div>`;
@@ -846,15 +874,16 @@ function vDesenhos2(){
 async function refreshDrawings2(){
  const list=$('#drawList2'),count=$('#drawCount2');if(!list||!count)return;
  try{
-  const docs=await drawAll2();count.textContent=`${docs.length} de ${DRAW_LIMIT2} arquivos utilizados. Os PDFs ficam salvos neste navegador.`;
-  const add=$('.draw-upload');if(add)add.style.opacity=docs.length>=DRAW_LIMIT2?'.45':'1';
-  if(add){const inp=add.querySelector('input');if(inp)inp.disabled=docs.length>=DRAW_LIMIT2}
-  list.innerHTML=docs.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(d=>`<div class="draw-card ${drawActive2===d.id?'active':''}">
-   <div class="draw-file-icon">${ico('file')}</div><div class="draw-meta"><b title="${esc(d.name)}">${esc(d.name)}</b><small>${drawSize(d.size)} · ${drawDate(d.added)}</small></div>
-   <div class="draw-actions"><button class="icon-btn wz" title="Enviar este PDF pelo WhatsApp" aria-label="Enviar este PDF pelo WhatsApp" onclick="shareDrawing2('${d.id}')">${ico('wa')}</button><button class="icon-btn" title="Visualizar PDF" aria-label="Visualizar PDF" onclick="openDrawing2('${d.id}')">${ico('eye')}</button><button class="icon-btn" title="Excluir PDF" aria-label="Excluir PDF" onclick="deleteDrawing2('${d.id}')">${ico('trash')}</button></div>
-  </div>`).join('')||'<div class="draw-empty" style="grid-column:1/-1">Sua biblioteca está vazia. Use “Adicionar PDFs” para inserir os desenhos.</div>';
+  const local=await drawAll2();
+  const shared=await loadSharedDrawings('af2');
+  const docs=[...shared,...local];
+  count.textContent=`${shared.length} no repositório (todos os aparelhos) · ${local.length} só neste aparelho (limite ${DRAW_LIMIT2}).`;
+  const add=document.querySelector('#view .draw-upload');if(add){add.style.opacity=local.length>=DRAW_LIMIT2?'.45':'1';const inp=add.querySelector('input');if(inp)inp.disabled=local.length>=DRAW_LIMIT2}
+  list.innerHTML=docs.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(d=>drawCardHtml(d,'af2')).join('')
+   ||'<div class="draw-empty" style="grid-column:1/-1">Nenhum desenho ainda.</div>';
  }catch(e){count.textContent='Não foi possível acessar a biblioteca: '+e.message;list.innerHTML=''}
 }
+
 async function addDrawings2(input){
  const files=[...(input.files||[])];if(!files.length)return;
  try{
@@ -873,10 +902,18 @@ async function addDrawings2(input){
 }
 async function openDrawing2(id){
  try{
-  const d=await drawGet2(id);if(!d)throw new Error('Arquivo não encontrado.');
-  if(drawUrl2)URL.revokeObjectURL(drawUrl2);
-  drawUrl2=URL.createObjectURL(d.blob);drawActive2=id;
-  const v=$('#drawViewer2');if(v)v.innerHTML=`<div class="draw-viewer"><div class="draw-viewer-head"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.name)}</b><button onclick="closeDrawing2()" title="Fechar visualização">${ico('close')} Fechar</button></div><iframe src="${drawUrl2}#view=FitH" title="${esc(d.name)}"></iframe></div>`;
+  let d=null, src=null;
+  if(String(id).startsWith('shared-')){
+    const shared=await loadSharedDrawings('af2');
+    d=shared.find(x=>x.id===id); if(!d) throw new Error('Arquivo compartilhado não encontrado.');
+    src=d.url;
+  } else {
+    d=await drawGet2(id);if(!d)throw new Error('Arquivo não encontrado.');
+    if(drawUrl2)URL.revokeObjectURL(drawUrl2);
+    drawUrl2=URL.createObjectURL(d.blob); src=drawUrl2;
+  }
+  drawActive2=id;
+  const v=$('#drawViewer2');if(v)v.innerHTML=`<div class="draw-viewer"><div class="draw-viewer-head"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.name)}</b><button onclick="closeDrawing2()" title="Fechar visualização">${ico('close')} Fechar</button></div><iframe src="${src}#view=FitH" title="${esc(d.name)}"></iframe></div>`;
   await refreshDrawings2();
  }catch(e){alert('Não foi possível abrir o PDF: '+e.message)}
 }
@@ -1572,6 +1609,67 @@ async function agentRun(){const q=$('#aq').value.trim();if(!q)return;const key=$
 // Biblioteca local de PDFs (até 20 arquivos), persistida no IndexedDB deste navegador.
 const DRAW_DB='af3_desenhos_db',DRAW_STORE='pdfs',DRAW_LIMIT=20;
 let drawDbPromise=null,drawActive=null,drawUrl=null;
+
+/* Desenhos compartilhados: JSON no repositório (GitHub Pages) — acessível em qualquer aparelho */
+async function loadSharedDrawings(kind){
+ const file=kind==='af2'?'desenhos-af2.json':'desenhos-af3.json';
+ try{
+  const r=await fetch(file+'?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok) return [];
+  const list=await r.json();
+  return (Array.isArray(list)?list:[]).map((d,i)=>{
+   const name=d.name||('desenho-'+(i+1)+'.pdf');
+   const url=d.url||d.path||('desenhos/'+kind+'/'+name);
+   return {id:'shared-'+kind+'-'+(d.id||name),name,size:d.size||0,added:d.added||0,url,shared:true};
+  });
+ }catch(e){return []}
+}
+function drawCardHtml(d,kind){
+ const openFn=kind==='af2'?'openDrawing2':'openDrawing';
+ const shareFn=kind==='af2'?'shareDrawing2':'shareDrawing';
+ const delFn=kind==='af2'?'deleteDrawing2':'deleteDrawing';
+ const dlFn=kind==='af2'?'downloadLocalDrawing2':'downloadLocalDrawing';
+ const active=kind==='af2'?drawActive2:drawActive;
+ const badge=d.shared?'<small class="tg i">repositório</small>':'<small class="tg">só neste aparelho</small>';
+ const acts=d.shared
+  ?`<button class="icon-btn" title="Abrir" onclick="${openFn}('${d.id}')">${ico('eye')}</button>`
+  :`<button class="icon-btn" title="Abrir" onclick="${openFn}('${d.id}')">${ico('eye')}</button>
+    <button class="icon-btn" title="Baixar PDF (para subir no GitHub)" onclick="${dlFn}('${d.id}')">${ico('download')}</button>
+    <button class="icon-btn wz" title="WhatsApp" onclick="${shareFn}('${d.id}')">${ico('wa')}</button>
+    <button class="icon-btn" title="Excluir deste aparelho" onclick="${delFn}('${d.id}')">${ico('trash')}</button>`;
+ return `<div class="draw-card ${active===d.id?'active':''}">
+  <div class="draw-file-icon">${ico('file')}</div>
+  <div class="draw-meta"><b title="${esc(d.name)}">${esc(d.name)}</b>
+   <small>${d.size?drawSize(d.size)+' · ':''}${d.shared?'Compartilhado no GitHub':drawDate(d.added||Date.now())} ${badge}</small></div>
+  <div class="draw-actions">${acts}</div></div>`;
+}
+async function downloadLocalDrawing(id){
+ try{
+  const d=await drawGet(id);if(!d||!d.blob)throw new Error('Arquivo local não encontrado');
+  const a=document.createElement('a');a.href=URL.createObjectURL(d.blob);a.download=d.name||'desenho.pdf';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ }catch(e){alert(e.message)}
+}
+async function downloadLocalDrawing2(id){
+ try{
+  const d=await drawGet2(id);if(!d||!d.blob)throw new Error('Arquivo local não encontrado');
+  const a=document.createElement('a');a.href=URL.createObjectURL(d.blob);a.download=d.name||'desenho.pdf';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ }catch(e){alert(e.message)}
+}
+/** Gera desenhos-af3.json / desenhos-af2.json a partir dos PDFs locais (admin sobe no GitHub). */
+async function exportDrawingsManifest(kind){
+ try{
+  const local=kind==='af2'?await drawAll2():await drawAll();
+  if(!local.length){alert('Não há PDFs locais para gerar o índice. Adicione os arquivos e baixe cada PDF antes de publicar.');return}
+  const list=local.map(d=>({name:d.name,url:'desenhos/'+kind+'/'+d.name,size:d.size||0,added:d.added||Date.now()}));
+  const blob=new Blob([JSON.stringify(list,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=kind==='af2'?'desenhos-af2.json':'desenhos-af3.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  alert('Índice baixado.\n\nPróximos passos:\n1) Baixe cada PDF (botão de download nos cartões)\n2) No GitHub, crie a pasta desenhos/'+kind+'/ e envie os PDFs\n3) Envie o arquivo '+a.download+' na raiz do repositório\n4) Aguarde o GitHub Pages atualizar — os desenhos aparecem em qualquer aparelho.');
+ }catch(e){alert('Falha ao gerar índice: '+e.message)}
+}
 function openDrawDB(){
  if(drawDbPromise)return drawDbPromise;
  drawDbPromise=new Promise((resolve,reject)=>{
@@ -1603,8 +1701,19 @@ async function drawGet(id){
 const drawSize=n=>n<1024*1024?(n/1024).toFixed(0)+' KB':(n/1024/1024).toFixed(1)+' MB';
 const drawDate=n=>new Date(n).toLocaleDateString('pt-BR');
 function vDesenhos(){
- return `<div class="draw-head"><div><h2 style="margin:0">Desenhos AF3</h2><p class="draw-note" style="margin-bottom:0">Biblioteca técnica de desenhos em PDF para consulta no aplicativo.</p></div>
+ const adm=`<div class="box" style="margin:10px 0;border-left:4px solid var(--ac)">
+  <b>Publicar para todos os aparelhos</b>
+  <ol style="margin:8px 0 0;padding-left:18px;color:var(--m);font-size:13px;line-height:1.45">
+   <li>Adicione os PDFs (ficam só neste aparelho até publicar).</li>
+   <li>Baixe cada PDF pelo botão de download do cartão.</li>
+   <li>Clique em <b>Gerar índice GitHub</b> e salve o <code>desenhos-af3.json</code>.</li>
+   <li>No GitHub: pasta <code>desenhos/af3/</code> com os PDFs + o JSON na <b>raiz</b> do repositório.</li>
+  </ol>
+  <div class="bar" style="margin-top:8px"><button type="button" class="go" onclick="exportDrawingsManifest('af3')">Gerar índice GitHub</button></div>
+ </div>`;
+ return `<div class="draw-head"><div><h2 style="margin:0">Desenhos AF3</h2></div>
  <label class="draw-upload"><span class="ico">${ico('upload')}</span>Adicionar PDFs<input id="drawFiles" type="file" accept="application/pdf,.pdf" multiple onchange="addDrawings(this)"></label></div>
+ ${adm}
  <div class="draw-note" id="drawCount">Carregando biblioteca…</div>
  <div id="drawList" class="draw-list"></div>
  <div id="drawViewer"><div class="draw-empty">${ico('file')}<div><b>Nenhum desenho aberto</b></div><div>Selecione um PDF da biblioteca para visualizar aqui.</div></div></div>`;
@@ -1612,15 +1721,16 @@ function vDesenhos(){
 async function refreshDrawings(){
  const list=$('#drawList'),count=$('#drawCount');if(!list||!count)return;
  try{
-  const docs=await drawAll();count.textContent=`${docs.length} de ${DRAW_LIMIT} arquivos utilizados. Os PDFs ficam salvos neste navegador.`;
-  const add=$('.draw-upload');if(add)add.style.opacity=docs.length>=DRAW_LIMIT?'.45':'1';
-  if(add){const inp=add.querySelector('input');if(inp)inp.disabled=docs.length>=DRAW_LIMIT}
-  list.innerHTML=docs.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(d=>`<div class="draw-card ${drawActive===d.id?'active':''}">
-   <div class="draw-file-icon">${ico('file')}</div><div class="draw-meta"><b title="${esc(d.name)}">${esc(d.name)}</b><small>${drawSize(d.size)} · ${drawDate(d.added)}</small></div>
-   <div class="draw-actions"><button class="icon-btn wz" title="Enviar este PDF pelo WhatsApp" aria-label="Enviar este PDF pelo WhatsApp" onclick="shareDrawing('${d.id}')">${ico('wa')}</button><button class="icon-btn" title="Visualizar PDF" aria-label="Visualizar PDF" onclick="openDrawing('${d.id}')">${ico('eye')}</button><button class="icon-btn" title="Excluir PDF" aria-label="Excluir PDF" onclick="deleteDrawing('${d.id}')">${ico('trash')}</button></div>
-  </div>`).join('')||'<div class="draw-empty" style="grid-column:1/-1">Sua biblioteca está vazia. Use “Adicionar PDFs” para inserir os desenhos.</div>';
+  const local=await drawAll();
+  const shared=await loadSharedDrawings('af3');
+  const docs=[...shared,...local];
+  count.textContent=`${shared.length} no repositório (todos os aparelhos) · ${local.length} só neste aparelho (limite ${DRAW_LIMIT}).`;
+  const add=document.querySelector('#view .draw-upload');if(add){add.style.opacity=local.length>=DRAW_LIMIT?'.45':'1';const inp=add.querySelector('input');if(inp)inp.disabled=local.length>=DRAW_LIMIT}
+  list.innerHTML=docs.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(d=>drawCardHtml(d,'af3')).join('')
+   ||'<div class="draw-empty" style="grid-column:1/-1">Nenhum desenho ainda. Admin: adicione PDFs e publique no GitHub para liberar em todos os aparelhos.</div>';
  }catch(e){count.textContent='Não foi possível acessar a biblioteca: '+e.message;list.innerHTML=''}
 }
+
 async function addDrawings(input){
  const files=[...(input.files||[])];if(!files.length)return;
  try{
@@ -1639,10 +1749,18 @@ async function addDrawings(input){
 }
 async function openDrawing(id){
  try{
-  const d=await drawGet(id);if(!d)throw new Error('Arquivo não encontrado.');
-  if(drawUrl)URL.revokeObjectURL(drawUrl);
-  drawUrl=URL.createObjectURL(d.blob);drawActive=id;
-  const v=$('#drawViewer');if(v)v.innerHTML=`<div class="draw-viewer"><div class="draw-viewer-head"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.name)}</b><button onclick="closeDrawing()" title="Fechar visualização">${ico('close')} Fechar</button></div><iframe src="${drawUrl}#view=FitH" title="${esc(d.name)}"></iframe></div>`;
+  let d=null, src=null;
+  if(String(id).startsWith('shared-')){
+    const shared=await loadSharedDrawings('af3');
+    d=shared.find(x=>x.id===id); if(!d) throw new Error('Arquivo compartilhado não encontrado.');
+    src=d.url;
+  } else {
+    d=await drawGet(id);if(!d)throw new Error('Arquivo não encontrado.');
+    if(drawUrl)URL.revokeObjectURL(drawUrl);
+    drawUrl=URL.createObjectURL(d.blob); src=drawUrl;
+  }
+  drawActive=id;
+  const v=$('#drawViewer');if(v)v.innerHTML=`<div class="draw-viewer"><div class="draw-viewer-head"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.name)}</b><button onclick="closeDrawing()" title="Fechar visualização">${ico('close')} Fechar</button></div><iframe src="${src}#view=FitH" title="${esc(d.name)}"></iframe></div>`;
   await refreshDrawings();
  }catch(e){alert('Não foi possível abrir o PDF: '+e.message)}
 }
@@ -1722,6 +1840,7 @@ function decor(){
 new MutationObserver(decor).observe($('#view'),{childList:true,subtree:true});
 $('header h1').insertAdjacentHTML('beforebegin',`<i class="brand">${ico('flame')}</i>`);
 loadCfg().then(async()=>{try{ensureExtraSondLevels()}catch(e){}paintTabs();atualizar();af2Load();if(typeof sondLoadSaved==='function'){await sondLoadSaved();try{ensureExtraSondLevels()}catch(e){}}});
+if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
 </script>
 </body>
 </html>
